@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Estimate & Invoice Portal</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --light-gray: #f8f9fa;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e9ecef;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .admin-bar {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: #fff;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-bar-left {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .back-to-dashboard {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .back-to-dashboard:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            border-radius: 8px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .company-details h2 { margin: 0 0 10px 0; color: var(--primary-color); }
+        .invoice-meta { text-align: right; }
+        .invoice-meta input { text-align: right; }
+
+        input, textarea { border: 1px solid var(--border-color); padding: 8px; border-radius: 4px; font-family: inherit; width: 100%; box-sizing: border-box; }
+        input:focus { outline: 2px solid var(--accent-color); border-color: transparent; }
+        .editable-area { margin-bottom: 10px; }
+        .client-project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th { background-color: var(--secondary-color); color: #fff; text-align: left; padding: 12px; }
+        td { padding: 10px; border-bottom: 1px solid var(--border-color); }
+        .amount-col { width: 100px; text-align: right; font-weight: bold; }
+        .qty-col, .price-col { width: 80px; }
+        .unit-col { width: 80px; }
+        .financial-summary { display: flex; justify-content: flex-end; margin-top: 20px; }
+        .summary-table { width: 300px; }
+        .summary-table td { border: none; padding: 5px 10px; }
+        .summary-table .total-row { font-size: 1.2em; font-weight: bold; border-top: 2px solid var(--primary-color); color: var(--primary-color); }
+        .terms-section { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); background-color: var(--light-gray); padding: 20px; border-radius: 4px; }
+        .signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; }
+        .signature-line { border-top: 1px solid #333; margin-top: 40px; padding-top: 5px; text-align: center; }
+        .btn-add { background-color: var(--accent-color); color: white; border: none; padding: 8px 16px; cursor: pointer; border-radius: 4px; margin-bottom: 20px; }
+        .btn-add:disabled { opacity: 0.6; cursor: not-allowed; }
+        .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; align-items: center; justify-content: center; color: white; font-size: 1.2rem; }
+        .loading-overlay.show { display: flex; }
+        @media print { body { background: none; padding: 0; } .container { box-shadow: none; padding: 0; } .btn-add { display: none; } input, textarea { border: none; padding: 0; resize: none; } .admin-bar { display: none; } }
+    </style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay">
+    <div>Generating PDF... Please wait</div>
+</div>
+
+<div class="admin-bar">
+    <div class="admin-bar-left">
+        <a href="admin.html" class="back-to-dashboard">← Back to Dashboard</a>
+        <span>Logged in as: <strong id="currentUser">Admin</strong></span>
+    </div>
+    <button class="back-to-dashboard" onclick="logout()">Logout</button>
+</div>
+
+<div class="container">
+    <header>
+        <div class="company-details">
+            <div style="width: 50px; height: 50px; background: #333; margin-bottom: 10px;"></div>
+            <h2>DBA Russell Wilkerson</h2>
+            <div class="editable-area">
+                <input type="text" value="1444 N. Pershing Ave, Indianapolis, IN 46222" placeholder="Address">
+                <input type="text" value="(463) 298-6624" placeholder="Phone">
+                <input type="text" value="info@russellwilkerson.com" placeholder="Email">
+            </div>
+        </div>
+        <div class="invoice-meta">
+            <h1>ESTIMATE</h1>
+            <label>Estimate #:</label> <input type="text" value="EST-2023-001" style="width: 100px"><br>
+            <label>Date:</label> <input type="date" value="2023-10-27" style="width: 130px">
+        </div>
+    </header>
+
+    <div class="client-project-grid">
+        <div>
+            <h3>Client Details</h3>
+            <input type="text" placeholder="Client Name" value="John Doe">
+            <textarea placeholder="Client Address" rows="3">456 Residential Lane, Suburbia, ST 54321</textarea>
+        </div>
+        <div>
+            <h3>Project Details</h3>
+            <input type="text" placeholder="Project Name" value="Kitchen Renovation">
+            <textarea placeholder="Location / Site Address" rows="3">Same as client address</textarea>
+        </div>
+    </div>
+
+    <h3>1. Scope of Work</h3>
+    <table id="scopeTable">
+        <thead>
+            <tr>
+                <th>Item / Service</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Materials/Equipment</th>
+                <th>Labor</th>
+                <th>Amount</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Item/Service"></textarea></td>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Description"></textarea></td>
+                <td><input type="number" class="qty" value="0" oninput="calculateTotal()"></td>
+                <td><input type="number" class="price" value="0.00" oninput="calculateTotal()"></td>
+                <td><input type="number" class="materials" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td><input type="number" class="labor" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td class="amount-col">$<span class="line-total">0.00</span></td>
+                <td><button onclick="deleteRow(this)" style="background:#e74c3c;color:#fff;border:none;padding:6px 8px;border-radius:4px;cursor:pointer;">Delete</button></td>
+            </tr>
+            <tr>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Item/Service"></textarea></td>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Description"></textarea></td>
+                <td><input type="number" class="qty" value="0" oninput="calculateTotal()"></td>
+                <td><input type="number" class="price" value="0.00" oninput="calculateTotal()"></td>
+                <td><input type="number" class="materials" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td><input type="number" class="labor" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td class="amount-col">$<span class="line-total">0.00</span></td>
+                <td><button onclick="deleteRow(this)" style="background:#e74c3c;color:#fff;border:none;padding:6px 8px;border-radius:4px;cursor:pointer;">Delete</button></td>
+            </tr>
+            <tr>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Item/Service"></textarea></td>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Description"></textarea></td>
+                <td><input type="number" class="qty" value="0" oninput="calculateTotal()"></td>
+                <td><input type="number" class="price" value="0.00" oninput="calculateTotal()"></td>
+                <td><input type="number" class="materials" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td><input type="number" class="labor" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td class="amount-col">$<span class="line-total">0.00</span></td>
+                <td><button onclick="deleteRow(this)" style="background:#e74c3c;color:#fff;border:none;padding:6px 8px;border-radius:4px;cursor:pointer;">Delete</button></td>
+            </tr>
+        </tbody>
+    </table>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+        <button class="btn-add" onclick="addRow()">+ Add Line Item</button>
+        <button id="convertBtn" class="btn-add" style="background:#27ae60;">Convert to Invoice</button>
+    </div>
+
+    <div style="margin-top: 20px;">
+        <strong>Exclusions:</strong>
+        <textarea rows="2" placeholder="State what is not included (e.g., painting, debris removal)">Painting of baseboards is excluded.</textarea>
+    </div>
+
+    <div class="financial-summary">
+        <table class="summary-table">
+            <tr>
+                <td>Subtotal</td>
+                <td style="text-align: right;">$<span id="subtotal">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Tax Rate (%)</td>
+                <td><input type="number" id="taxRate" value="8.0" oninput="calculateTotal()" style="text-align: right;"></td>
+            </tr>
+            <tr>
+                <td>Tax Amount</td>
+                <td style="text-align: right;">$<span id="taxAmount">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Discount/Fees</td>
+                <td><input type="number" id="discount" value="0.00" oninput="calculateTotal()" style="text-align: right;"></td>
+            </tr>
+            <tr class="total-row">
+                <td>Total Due</td>
+                <td style="text-align: right;">$<span id="grandTotal">0.00</span></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="terms-section">
+        <h3>3. Terms & Conditions</h3>
+        <ul>
+            <li><strong>Payment Terms:</strong> <input type="text" value="Net 30. Checks or Bank Transfer accepted."></li>
+            <li><strong>Validity:</strong> This estimate is valid for <input type="number" value="30" style="width: 50px"> days.</li>
+            <li><strong>Deposit:</strong> A <input type="text" value="50%" style="width: 60px"> deposit is required to schedule work.</li>
+            <li><strong>Late Fees:</strong> 1.5% interest per month on overdue invoices.</li>
+        </ul>
+
+        <div class="signature-grid">
+            <div>
+                <div class="signature-line">Authorized Company Signature</div>
+            </div>
+            <div>
+                <div class="signature-line">Client Approval Signature & Date</div>
+            </div>
+        </div>
+        <p style="margin-top:12px;font-size:0.95em;"><strong>Taxes included:</strong> All applicable taxes are included in the total amount shown.</p>
+    </div>
+</div>
+
+<script>
+    // Check authentication on page load
+    function checkAuth() {
+        if (sessionStorage.getItem('adminLoggedIn') !== 'true') {
+            alert('Please login to access this page');
+            window.location.href = 'login.html';
+            return false;
+        }
+        return true;
+    }
+
+    // Display current user
+    function displayCurrentUser() {
+        const username = sessionStorage.getItem('adminUsername');
+        if (username) {
+            document.getElementById('currentUser').textContent = username.charAt(0).toUpperCase() + username.slice(1);
+        }
+    }
+
+    // Logout function
+    function logout() {
+        if (confirm('Are you sure you want to logout?')) {
+            sessionStorage.removeItem('adminLoggedIn');
+            sessionStorage.removeItem('adminUsername');
+            window.location.href = 'login.html';
+        }
+    }
+
+    // Run auth check
+    if (checkAuth()) {
+        displayCurrentUser();
+    }
+
+    function calculateTotal() {
+        let subtotal = 0;
+        const rows = document.querySelectorAll('#scopeTable tbody tr');
+
+        rows.forEach(row => {
+            const qty = parseFloat(row.querySelector('.qty')?.value) || 0;
+            const price = parseFloat(row.querySelector('.price')?.value) || 0;
+            const materials = parseFloat(row.querySelector('.materials')?.value) || 0;
+            const labor = parseFloat(row.querySelector('.labor')?.value) || 0;
+
+            const lineAmount = (qty * price) + materials + labor;
+            const span = row.querySelector('.line-total');
+            if (span) span.innerText = lineAmount.toFixed(2);
+            subtotal += lineAmount;
+        });
+
+        document.getElementById('subtotal').innerText = subtotal.toFixed(2);
+
+        const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+        const taxAmount = subtotal * (taxRate / 100);
+        document.getElementById('taxAmount').innerText = taxAmount.toFixed(2);
+
+        const discount = parseFloat(document.getElementById('discount').value) || 0;
+        const grandTotal = subtotal + taxAmount - discount;
+        document.getElementById('grandTotal').innerText = grandTotal.toFixed(2);
+    }
+
+    function addRow() {
+        const tbody = document.querySelector('#scopeTable tbody');
+        const newRow = `
+            <tr>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Item/Service"></textarea></td>
+                <td><textarea rows="1" oninput="autoResize(this)" style="overflow:hidden;resize:none;" placeholder="Description"></textarea></td>
+                <td><input type="number" class="qty" value="0" oninput="calculateTotal()"></td>
+                <td><input type="number" class="price" value="0.00" oninput="calculateTotal()"></td>
+                <td><input type="number" class="materials" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td><input type="number" class="labor" value="0.00" step="0.01" oninput="calculateTotal()"></td>
+                <td class="amount-col">$<span class="line-total">0.00</span></td>
+                <td><button onclick="deleteRow(this)" style="background:#e74c3c;color:#fff;border:none;padding:6px 8px;border-radius:4px;cursor:pointer;">Delete</button></td>
+            </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', newRow);
+    }
+
+    function deleteRow(btn) {
+        const tr = btn.closest('tr');
+        if (tr) tr.remove();
+        calculateTotal();
+    }
+
+    calculateTotal();
+
+    (function setDefaultDate() {
+        try {
+            const dateInput = document.querySelector('.invoice-meta input[type="date"]');
+            if (dateInput) {
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                dateInput.value = `${yyyy}-${mm}-${dd}`;
+            }
+        } catch (e) {
+            console.error('setDefaultDate error', e);
+        }
+    })();
+
+    document.getElementById('convertBtn')?.addEventListener('click', openInvoiceModal);
+
+    function openInvoiceModal() {
+        if (document.getElementById('invoiceModal')) return;
+        const modalHtml = `
+        <div id="invoiceModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:2000;">
+            <div style="background:#fff;width:92%;max-width:900px;padding:20px;border-radius:8px;position:relative;max-height:90vh;overflow:auto;">
+                <button id="closeInvoice" style="position:absolute;right:16px;top:16px;background:#e74c3c;color:#fff;border:none;padding:8px 10px;border-radius:4px;cursor:pointer;">Close</button>
+                <h2 style="margin-top:0;color:var(--primary-color);">Invoice Preview</h2>
+                <div id="invoicePreview" style="background:#fafafa;padding:16px;border:1px solid var(--border-color);border-radius:4px;margin-bottom:12px;"></div>
+                <div style="margin-bottom:8px;"><strong>Client Signature</strong></div>
+                <canvas id="sigCanvas" width="760" height="150" style="border:1px solid #ccc;border-radius:4px;touch-action:none;background:white;"></canvas>
+                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <button id="editInvoice" class="btn-add" style="background:#6c757d;">Edit Invoice</button>
+                    <button id="clearSig" class="btn-add" style="background:#f39c12;">Clear Signature</button>
+                    <button id="saveInvoice" class="btn-add" style="background:#2d6a4f;">Save Invoice</button>
+                    <button id="downloadPdf" class="btn-add" style="background:#2980b9;color:#fff;">📄 Download PDF</button>
+                </div>
+            </div>
+        </div>`;
+
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        document.getElementById('invoicePreview').innerHTML = generateInvoiceHtml();
+        setupSignaturePad();
+        document.getElementById('closeInvoice').addEventListener('click', () => document.getElementById('invoiceModal')?.remove());
+        document.getElementById('editInvoice')?.addEventListener('click', editInvoice);
+        document.getElementById('clearSig').addEventListener('click', clearSignature);
+        document.getElementById('saveInvoice').addEventListener('click', saveInvoiceToServerOrDownload);
+        document.getElementById('downloadPdf').addEventListener('click', downloadInvoicePdf);
+    }
+
+    function editInvoice() {
+        document.getElementById('invoiceModal')?.remove();
+        const firstField = document.querySelector('#scopeTable tbody tr textarea, #scopeTable tbody tr input, .client-project-grid input, .client-project-grid textarea');
+        if (firstField) {
+            firstField.focus();
+            try { firstField.scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}
+        }
+    }
+
+    function generateInvoiceHtml() {
+        const company = document.querySelector('.company-details h2')?.innerText || '';
+        const companyAddress = document.querySelector('.company-details .editable-area input')?.value || '';
+        const estimateNum = document.querySelector('.invoice-meta input[type="text"]')?.value || '';
+        const date = document.querySelector('.invoice-meta input[type="date"]')?.value || '';
+        const clientName = document.querySelector('.client-project-grid div input')?.value || '';
+        const clientAddress = document.querySelectorAll('.client-project-grid textarea')[0]?.value || '';
+
+        let rowsHtml = '';
+        document.querySelectorAll('#scopeTable tbody tr').forEach(r => {
+            const item = r.querySelector('textarea')?.value || r.querySelector('input[type="text"]')?.value || '';
+            const desc = r.querySelectorAll('textarea')[1]?.value || '';
+            const qty = r.querySelector('.qty')?.value || 0;
+            const price = parseFloat(r.querySelector('.price')?.value) || 0;
+            const materials = parseFloat(r.querySelector('.materials')?.value) || 0;
+            const labor = parseFloat(r.querySelector('.labor')?.value) || 0;
+            const total = (parseFloat(qty) * price) + materials + labor;
+            rowsHtml += `<tr><td style="padding:6px;vertical-align:top">${escapeHtml(item).replace(/\n/g,'<br>')}</td><td style="padding:6px;vertical-align:top">${escapeHtml(desc).replace(/\n/g,'<br>')}</td><td style="padding:6px;text-align:right">${qty}</td><td style="padding:6px;text-align:right">${price.toFixed(2)}</td><td style="padding:6px;text-align:right">${materials.toFixed(2)}</td><td style="padding:6px;text-align:right">${labor.toFixed(2)}</td><td style="padding:6px;text-align:right">${total.toFixed(2)}</td></tr>`;
+        });
+
+        const subtotal = document.getElementById('subtotal')?.innerText || '0.00';
+        const tax = document.getElementById('taxAmount')?.innerText || '0.00';
+        const discount = document.getElementById('discount')?.value || '0.00';
+        const grand = document.getElementById('grandTotal')?.innerText || '0.00';
+
+        return `
+            <div style="font-family:inherit;color:#333">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+                    <div>
+                        <h3 style="margin:0">${escapeHtml(company)}</h3>
+                        <div style="font-size:0.9em">${escapeHtml(companyAddress)}</div>
+                    </div>
+                    <div style="text-align:right">
+                        <h3 style="margin:0">INVOICE</h3>
+                        <div>Invoice #: ${escapeHtml(estimateNum.replace('EST','INV')||estimateNum)}</div>
+                        <div>Date: ${escapeHtml(date)}</div>
+                    </div>
+                </div>
+                <div style="margin-bottom:12px;"><strong>Bill To:</strong><br>${escapeHtml(clientName)}<br>${escapeHtml(clientAddress)}</div>
+                <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+                    <thead>
+                        <tr style="background:#f0f0f0;"><th style="text-align:left;padding:6px">Item</th><th style="text-align:left;padding:6px">Description</th><th style="padding:6px">Qty</th><th style="padding:6px;text-align:right">Price</th><th style="padding:6px;text-align:right">Materials</th><th style="padding:6px;text-align:right">Labor</th><th style="padding:6px;text-align:right">Amount</th></tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+                <div style="width:320px;margin-left:auto;font-size:0.95em;">
+                    <div style="display:flex;justify-content:space-between;"><div>Subtotal</div><div>$${subtotal}</div></div>
+                    <div style="display:flex;justify-content:space-between;"><div>Tax</div><div>$${tax}</div></div>
+                    <div style="display:flex;justify-content:space-between;"><div>Discount</div><div>$${parseFloat(discount).toFixed(2)}</div></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:bold;margin-top:6px;border-top:1px solid #ddd;padding-top:6px;"><div>Total</div><div>$${grand}</div></div>
+                </div>
+            </div>`;
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    let sigCanvas, sigCtx, drawing = false, lastX = 0, lastY = 0;
+    function setupSignaturePad() {
+        sigCanvas = document.getElementById('sigCanvas');
+        sigCtx = sigCanvas.getContext('2d');
+        sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);
+        sigCtx.lineWidth = 2;
+        sigCtx.lineCap = 'round';
+        sigCtx.strokeStyle = '#000';
+
+        sigCanvas.addEventListener('pointerdown', (e) => { drawing = true; const rect = sigCanvas.getBoundingClientRect(); lastX = e.clientX - rect.left; lastY = e.clientY - rect.top; });
+        sigCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; const rect = sigCanvas.getBoundingClientRect(); const x = e.clientX - rect.left; const y = e.clientY - rect.top; sigCtx.beginPath(); sigCtx.moveTo(lastX,lastY); sigCtx.lineTo(x,y); sigCtx.stroke(); lastX = x; lastY = y; });
+        window.addEventListener('pointerup', () => drawing = false);
+        sigCanvas.addEventListener('pointerleave', () => drawing = false);
+    }
+
+    function clearSignature() { if (sigCtx && sigCanvas) sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height); }
+
+    async function downloadInvoicePdf() {
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const downloadBtn = document.getElementById('downloadPdf');
+        
+        try {
+            // Disable button and show loading
+            downloadBtn.disabled = true;
+            loadingOverlay.classList.add('show');
+
+            // Get the invoice preview content
+            const invoicePreview = document.getElementById('invoicePreview');
+            const signatureCanvas = document.getElementById('sigCanvas');
+
+            // Create a temporary container for PDF generation
+            const pdfContainer = document.createElement('div');
+            pdfContainer.style.cssText = 'position:absolute;left:-9999px;width:800px;background:white;padding:40px;';
+            pdfContainer.innerHTML = invoicePreview.innerHTML;
+            document.body.appendChild(pdfContainer);
+
+            // Add signature to container
+            if (signatureCanvas) {
+                const sigDiv = document.createElement('div');
+                sigDiv.style.cssText = 'margin-top:30px;';
+                sigDiv.innerHTML = `
+                    <div style="font-weight:bold;margin-bottom:10px;">Client Signature:</div>
+                    <img src="${signatureCanvas.toDataURL()}" style="max-width:100%;height:auto;border:1px solid #ddd;"/>
+                `;
+                pdfContainer.appendChild(sigDiv);
+            }
+
+            // Generate canvas from HTML
+            const canvas = await html2canvas(pdfContainer, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#ffffff'
+            });
+
+            // Remove temporary container
+            document.body.removeChild(pdfContainer);
+
+            // Create PDF
+            const { jsPDF } = window.jspdf;
+            const imgWidth = 210; // A4 width in mm
+            const pageHeight = 297; // A4 height in mm
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const imgData = canvas.toDataURL('image/png');
+
+            // Add first page
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+
+            // Add additional pages if needed
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
+
+            // Generate filename
+            const estimateNum = document.querySelector('.invoice-meta input[type="text"]')?.value || 'invoice';
+            const filename = `${estimateNum.replace('EST', 'INV')}_${new Date().toISOString().split('T')[0]}.pdf`;
+
+            // Download PDF
+            pdf.save(filename);
+
+            // Show success message
+            alert('PDF downloaded successfully!');
+
+        } catch (error) {
+            console.error('Error generating PDF:', error);
+            alert('Error generating PDF. Please try again.');
+        } finally {
+            // Re-enable button and hide loading
+            downloadBtn.disabled = false;
+            loadingOverlay.classList.remove('show');
+        }
+    }
+
+    async function saveInvoiceToServerOrDownload() {
+        // Create save location modal
+        const saveModalHtml = `
+        <div id="saveLocationModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:3000;">
+            <div style="background:#fff;padding:30px;border-radius:12px;max-width:400px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                <h3 style="margin:0 0 20px 0;color:#2c3e50;font-size:1.5rem;">Save Invoice</h3>
+                <p style="color:#6b7280;margin-bottom:30px;">Where would you like to save this invoice?</p>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <button onclick="saveToWebsite()" style="background:linear-gradient(135deg, #3498db 0%, #2980b9 100%);color:#fff;border:none;padding:15px 25px;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:all 0.3s;">
+                        💾 Save to Website
+                    </button>
+                    <button onclick="saveToComputer()" style="background:linear-gradient(135deg, #2c6f4b 0%, #14532d 100%);color:#fff;border:none;padding:15px 25px;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:all 0.3s;">
+                        💻 Save to Computer
+                    </button>
+                    <button onclick="closeSaveModal()" style="background:#6c757d;color:#fff;border:none;padding:12px 25px;border-radius:8px;font-size:0.9rem;cursor:pointer;transition:all 0.3s;margin-top:8px;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>`;
+        
+        document.body.insertAdjacentHTML('beforeend', saveModalHtml);
+    }
+
+    function closeSaveModal() {
+        document.getElementById('saveLocationModal')?.remove();
+    }
+
+    async function saveToWebsite() {
+        const previewHtml = document.getElementById('invoicePreview').innerHTML;
+        const signatureData = sigCanvas.toDataURL('image/png');
+        const payload = { 
+            html: previewHtml, 
+            signature: signatureData, 
+            total: document.getElementById('grandTotal')?.innerText,
+            invoiceNumber: document.querySelector('.invoice-meta input[type="text"]')?.value || 'INV-001',
+            date: document.querySelector('.invoice-meta input[type="date"]')?.value || new Date().toISOString().split('T')[0],
+            clientName: document.querySelector('.client-project-grid div input')?.value || 'Client'
+        };
+
+        try {
+            const res = await fetch('/save-invoice', { 
+                method: 'POST', 
+                headers: {'Content-Type':'application/json'}, 
+                body: JSON.stringify(payload) 
+            });
+            
+            if (res.ok) {
+                closeSaveModal();
+                alert('✅ Invoice saved to website successfully!');
+                document.getElementById('invoiceModal')?.remove();
+                return;
+            } else {
+                throw new Error('Server returned error');
+            }
+        } catch (err) {
+            console.error('Save to website error:', err);
+            const retry = confirm('❌ Unable to save to website. This feature requires a server backend.\n\nWould you like to save to your computer instead?');
+            if (retry) {
+                closeSaveModal();
+                saveToComputer();
+            } else {
+                closeSaveModal();
+            }
+        }
+    }
+
+    async function saveToComputer() {
+        closeSaveModal();
+        
+        const previewHtml = document.getElementById('invoicePreview').innerHTML;
+        const estimateNum = document.querySelector('.invoice-meta input[type="text"]')?.value || 'invoice';
+        const date = new Date().toISOString().split('T')[0];
+        const filename = `${estimateNum.replace('EST', 'INV')}_${date}.html`;
+        
+        const fullHtml = `<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Invoice - ${estimateNum}</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; }
+        h3 { color: #2c3e50; }
+        .signature-section { margin-top: 40px; padding-top: 20px; border-top: 2px solid #e0e0e0; }
+        .signature-section img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    ${previewHtml}
+    <div class="signature-section">
+        <strong>Client Signature:</strong><br>
+        <img src="${sigCanvas.toDataURL()}" alt="Client signature">
+    </div>
+    <div style="margin-top:40px;padding:20px;background:#f8f9fa;border-radius:8px;text-align:center;color:#6b7280;font-size:0.9rem;">
+        <p style="margin:0;">This invoice was generated by DBA Russell Wilkerson</p>
+        <p style="margin:5px 0 0 0;">Date: ${new Date().toLocaleDateString()}</p>
+    </div>
+</body>
+</html>`;
+
+        const blob = new Blob([fullHtml], {type:'text/html'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        
+        alert('✅ Invoice downloaded to your computer successfully!');
+    }
+
+    function autoResize(el) { try { el.style.height = 'auto'; el.style.height = (el.scrollHeight) + 'px'; } catch (e) {} }
+</script>
+
+</body>
+</html>

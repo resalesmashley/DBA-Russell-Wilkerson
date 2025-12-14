@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — DBA Russell Wilkerson</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent) 100%);
+            color: #fff;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .admin-header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-welcome h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .admin-welcome p {
+            opacity: 0.9;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: #fff;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .dashboard-card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-color: var(--accent-light);
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .dashboard-card h3 {
+            color: var(--accent-dark);
+            margin-bottom: 0.75rem;
+            font-size: 1.5rem;
+        }
+
+        .dashboard-card p {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .quick-stats {
+            background: var(--bg-gray);
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .quick-stats h2 {
+            color: var(--accent-dark);
+            margin-bottom: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-box {
+            background: #fff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        @media (max-width: 768px) {
+            .admin-header-inner {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand">DBA Russell Wilkerson</a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="projects.html">Projects</a>
+                <a href="about.html">About</a>
+                <a href="testimonials.html">Reviews</a>
+                <a href="admin.html" class="cta active">Admin</a>
+                <a href="tel:4632986624">(463) 298-6624</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-header">
+        <div class="container admin-header-inner">
+            <div class="admin-welcome">
+                <h1>Welcome Back, <span id="adminName">Admin</span>!</h1>
+                <p>Manage your business from your dashboard</p>
+            </div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <main class="container">
+        <div class="quick-stats">
+            <h2>Quick Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-number">23</div>
+                    <div class="stat-label">Active Projects</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">8</div>
+                    <div class="stat-label">Pending Estimates</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">147</div>
+                    <div class="stat-label">Total Clients</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">98%</div>
+                    <div class="stat-label">Satisfaction Rate</div>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="color: var(--accent-dark); margin-bottom: 1.5rem;">Admin Tools</h2>
+        <div class="dashboard-grid">
+            <a href="estimate.html" class="dashboard-card">
+                <span class="card-icon">📋</span>
+                <h3>Create Estimate/Invoice</h3>
+                <p>Generate professional estimates and invoices for clients with itemized pricing and signatures.</p>
+            </a>
+
+            <a href="projects.html" class="dashboard-card">
+                <span class="card-icon">🏗️</span>
+                <h3>Manage Projects</h3>
+                <p>View and update project portfolios, add new case studies, and manage before/after photos.</p>
+            </a>
+
+            <a href="testimonials.html" class="dashboard-card">
+                <span class="card-icon">⭐</span>
+                <h3>Client Reviews</h3>
+                <p>View customer testimonials, respond to reviews, and showcase client feedback.</p>
+            </a>
+
+            <div class="dashboard-card" style="cursor: pointer;" onclick="alert('Client management coming soon!')">
+                <span class="card-icon">👥</span>
+                <h3>Client Database</h3>
+                <p>Access client contact information, project history, and communication logs.</p>
+            </div>
+
+            <div class="dashboard-card" style="cursor: pointer;" onclick="alert('Calendar feature coming soon!')">
+                <span class="card-icon">📅</span>
+                <h3>Schedule & Calendar</h3>
+                <p>Manage project timelines, appointments, and team schedules all in one place.</p>
+            </div>
+
+            <a href="about.html" class="dashboard-card">
+                <span class="card-icon">⚙️</span>
+                <h3>Site Settings</h3>
+                <p>Update company information, business hours, contact details, and team members.</p>
+            </a>
+        </div>
+
+        <div style="background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 2rem;">
+            <h2 style="color: var(--accent-dark); margin-bottom: 1rem;">Recent Activity</h2>
+            <ul style="list-style: none; padding: 0;">
+                <li style="padding: 1rem; border-bottom: 1px solid var(--border-color);">
+                    <strong>New estimate created</strong> for John Doe - Kitchen Renovation
+                    <span style="color: var(--muted); font-size: 0.9rem; display: block; margin-top: 0.25rem;">2 hours ago</span>
+                </li>
+                <li style="padding: 1rem; border-bottom: 1px solid var(--border-color);">
+                    <strong>Project completed</strong> - Bathroom Remodel at 456 Oak Street
+                    <span style="color: var(--muted); font-size: 0.9rem; display: block; margin-top: 0.25rem;">Yesterday</span>
+                </li>
+                <li style="padding: 1rem; border-bottom: 1px solid var(--border-color);">
+                    <strong>New testimonial received</strong> from Sarah P.
+                    <span style="color: var(--muted); font-size: 0.9rem; display: block; margin-top: 0.25rem;">3 days ago</span>
+                </li>
+                <li style="padding: 1rem;">
+                    <strong>Payment received</strong> - Invoice #INV-2024-042
+                    <span style="color: var(--muted); font-size: 0.9rem; display: block; margin-top: 0.25rem;">1 week ago</span>
+                </li>
+            </ul>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-bottom">
+            <p>© 2024 DBA Russell Wilkerson — All rights reserved</p>
+        </div>
+    </footer>
+
+    <script>
+        // Check authentication
+        function checkAuth() {
+            if (sessionStorage.getItem('adminLoggedIn') !== 'true') {
+                window.location.href = 'login.html';
+                return false;
+            }
+            return true;
+        }
+
+        // Logout function
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                sessionStorage.removeItem('adminLoggedIn');
+                sessionStorage.removeItem('adminUsername');
+                window.location.href = 'login.html';
+            }
+        }
+
+        // Display admin name
+        function displayAdminName() {
+            const username = sessionStorage.getItem('adminUsername');
+            if (username) {
+                document.getElementById('adminName').textContent = username.charAt(0).toUpperCase() + username.slice(1);
+            }
+        }
+
+        // Run on page load
+        if (checkAuth()) {
+            displayAdminName();
+        }
+    </script>
+</body>
+</html>
